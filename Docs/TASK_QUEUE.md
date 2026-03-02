@@ -2,16 +2,7 @@
 
 ## IN PROGRESS
 - (none)
-
 ## TODO
-- [ ] **T-002 [LEAF] Create Shadowmap sub-application skeleton and build entry**
-  - Goal: Create an independent Shadowmap sample app following the `Samples/Desktop` structure.
-  - In Scope: Sub-app folder, project/build entry, base render loop, scene resource entry point.
-  - Out of Scope: Shadow algorithm details and debug visualization implementation.
-  - Deliverables: Source tree, project config, startup instructions.
-  - Acceptance: Debug build succeeds and app launches into base scene without crash.
-  - Dependencies: T-001 architecture decomposition report.
-
 - [ ] **T-003 [LEAF] Implement Shadowmap render path (Depth Pass + Shadow Test + Lighting)**
   - Goal: Deliver full shadow depth generation and scene shadow sampling shader path.
   - In Scope: Shadow depth resource (DSV/SRV), barrier lifecycle, root signature/PSO, PCF and bias controls.
@@ -35,9 +26,9 @@
   - Deliverables: Validation docs linked to `Docs/research/T-001-Shadowmap-deconstruction.md`.
   - Acceptance: Another developer can reproduce shadow results with the provided instructions.
   - Dependencies: T-004 visualization and scene validation.
-
 ## DONE (Pending Review)
 - [x] **T-001 [ARCH] Shadowmap sub-application architecture and full visualization test scene decomposition**
+- [x] **T-002 [LEAF] Create Shadowmap sub-application skeleton and build entry**
 
 ## REVIEWED
 - (none)
