@@ -13,12 +13,8 @@
 
 #include "DXSample.h"
 
-// Note that while ComPtr is used to manage the lifetime of resources on the CPU,
-// it has no understanding of the lifetime of resources on the GPU. Apps must account
-// for the GPU lifetime of resources to avoid destroying objects that may still be
-// referenced by the GPU.
-// An example of this can be found in the class method: OnDestroy().
 using Microsoft::WRL::ComPtr;
+using namespace DirectX;
 
 class D3D12HelloWindow : public DXSample
 {
@@ -32,17 +28,60 @@ public:
 
 private:
     static const UINT FrameCount = 2;
+    static const UINT ShadowMapWidth = 1024;
+    static const UINT ShadowMapHeight = 1024;
+
+    struct Vertex
+    {
+        XMFLOAT3 position;
+        XMFLOAT3 normal;
+    };
+
+    struct alignas(16) SceneConstants
+    {
+        XMFLOAT4X4 viewProj;
+        XMFLOAT4X4 lightViewProj;
+        XMFLOAT4 lightDirAndBias;
+        XMFLOAT4 ambientAndStrength;
+        XMFLOAT4 shadowTexelSizeAndPadding;
+    };
 
     // Pipeline objects.
+    CD3DX12_VIEWPORT m_viewport;
+    CD3DX12_RECT m_scissorRect;
+    CD3DX12_VIEWPORT m_shadowViewport;
+    CD3DX12_RECT m_shadowScissorRect;
     ComPtr<IDXGISwapChain3> m_swapChain;
     ComPtr<ID3D12Device> m_device;
     ComPtr<ID3D12Resource> m_renderTargets[FrameCount];
     ComPtr<ID3D12CommandAllocator> m_commandAllocator;
     ComPtr<ID3D12CommandQueue> m_commandQueue;
+    ComPtr<ID3D12RootSignature> m_rootSignature;
     ComPtr<ID3D12DescriptorHeap> m_rtvHeap;
-    ComPtr<ID3D12PipelineState> m_pipelineState;
+    ComPtr<ID3D12DescriptorHeap> m_dsvHeap;
+    ComPtr<ID3D12DescriptorHeap> m_cbvSrvHeap;
+    ComPtr<ID3D12PipelineState> m_scenePipelineState;
+    ComPtr<ID3D12PipelineState> m_shadowPipelineState;
     ComPtr<ID3D12GraphicsCommandList> m_commandList;
     UINT m_rtvDescriptorSize;
+    UINT m_dsvDescriptorSize;
+    UINT m_cbvSrvDescriptorSize;
+
+    // App resources.
+    ComPtr<ID3D12Resource> m_sceneDepth;
+    ComPtr<ID3D12Resource> m_shadowDepth;
+    ComPtr<ID3D12Resource> m_vertexBuffer;
+    ComPtr<ID3D12Resource> m_indexBuffer;
+    ComPtr<ID3D12Resource> m_constantBuffer;
+    D3D12_VERTEX_BUFFER_VIEW m_vertexBufferView;
+    D3D12_INDEX_BUFFER_VIEW m_indexBufferView;
+    D3D12_GPU_DESCRIPTOR_HANDLE m_cbvHandle;
+    D3D12_GPU_DESCRIPTOR_HANDLE m_shadowSrvHandle;
+    D3D12_CPU_DESCRIPTOR_HANDLE m_sceneDepthDsv;
+    D3D12_CPU_DESCRIPTOR_HANDLE m_shadowDepthDsv;
+    SceneConstants* m_mappedSceneConstants;
+    UINT m_indexCount;
+    bool m_shadowResourceInSrvState;
 
     // Synchronization objects.
     UINT m_frameIndex;
@@ -54,4 +93,6 @@ private:
     void LoadAssets();
     void PopulateCommandList();
     void WaitForPreviousFrame();
+    void BuildGeometry();
+    void UpdateConstants();
 };
