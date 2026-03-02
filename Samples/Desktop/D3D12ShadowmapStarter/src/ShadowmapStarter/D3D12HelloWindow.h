@@ -12,6 +12,7 @@
 #pragma once
 
 #include "DXSample.h"
+#include <cstdint>
 
 using Microsoft::WRL::ComPtr;
 using namespace DirectX;
@@ -25,11 +26,19 @@ public:
     virtual void OnUpdate();
     virtual void OnRender();
     virtual void OnDestroy();
+    virtual void OnKeyDown(UINT8 key);
 
 private:
     static const UINT FrameCount = 2;
     static const UINT ShadowMapWidth = 1024;
     static const UINT ShadowMapHeight = 1024;
+
+    enum class DebugViewMode : uint32_t
+    {
+        Lit = 0,
+        ShadowFactor = 1,
+        ShadowDepth = 2
+    };
 
     struct Vertex
     {
@@ -44,6 +53,10 @@ private:
         XMFLOAT4 lightDirAndBias;
         XMFLOAT4 ambientAndStrength;
         XMFLOAT4 shadowTexelSizeAndPadding;
+        XMFLOAT4 materialBaseColor;
+        XMFLOAT4 shadowControl;
+        XMFLOAT4 depthPreviewControl;
+        XMFLOAT4 screenAndPadding;
     };
 
     // Pipeline objects.
@@ -89,10 +102,27 @@ private:
     ComPtr<ID3D12Fence> m_fence;
     UINT64 m_fenceValue;
 
+    XMFLOAT3 m_cameraPosition;
+    XMFLOAT3 m_cameraTarget;
+    XMFLOAT3 m_lightDirectionBase;
+    XMFLOAT3 m_ambientColor;
+    XMFLOAT3 m_materialBaseColor;
+    float m_shadowBias;
+    float m_shadowStrength;
+    int m_pcfRadius;
+    bool m_shadowEnabled;
+    bool m_previewEnabled;
+    DebugViewMode m_debugViewMode;
+    float m_depthVisualizationMin;
+    float m_depthVisualizationMax;
+    bool m_sceneConfigLoaded;
+
     void LoadPipeline();
     void LoadAssets();
     void PopulateCommandList();
     void WaitForPreviousFrame();
     void BuildGeometry();
     void UpdateConstants();
+    void UpdateWindowCaption();
+    void LoadSceneConfig();
 };

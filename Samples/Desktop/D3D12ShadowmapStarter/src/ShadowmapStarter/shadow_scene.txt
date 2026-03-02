@@ -1,0 +1,16 @@
+# Optional scene import file for D3D12ShadowmapStarter.
+# Format: key = value
+# This file is loaded at startup and can be reloaded with key C.
+
+camera_pos = 2.5 2.0 -4.0
+camera_target = 0.0 0.3 0.0
+light_dir = -0.6 -1.0 -0.4
+ambient_color = 0.20 0.20 0.23
+material_base_color = 0.80 0.77 0.70
+shadow_bias = 0.0015
+shadow_strength = 1.0
+pcf_radius = 1
+shadow_enabled = true
+preview_enabled = true
+depth_min = 0.20
+depth_max = 1.00

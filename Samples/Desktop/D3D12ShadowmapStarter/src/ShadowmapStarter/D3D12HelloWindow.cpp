@@ -1,4 +1,4 @@
-//*********************************************************
+﻿//*********************************************************
 //
 // Copyright (c) Microsoft. All rights reserved.
 // This code is licensed under the MIT License (MIT).
@@ -14,9 +14,131 @@
 
 #include <array>
 #include <cmath>
+#include <fstream>
+#include <iomanip>
+#include <sstream>
+#include <string>
 
 extern "C" { __declspec(dllexport) extern const UINT D3D12SDKVersion = 618; }
 extern "C" { __declspec(dllexport) extern const char* D3D12SDKPath = u8".\\D3D12\\"; }
+
+namespace
+{
+    template<typename T>
+    T ClampValue(T value, T low, T high)
+    {
+        if (value < low)
+        {
+            return low;
+        }
+
+        if (value > high)
+        {
+            return high;
+        }
+
+        return value;
+    }
+
+    std::wstring Trim(const std::wstring& value)
+    {
+        const size_t first = value.find_first_not_of(L" \t\r\n");
+        if (first == std::wstring::npos)
+        {
+            return L"";
+        }
+
+        const size_t last = value.find_last_not_of(L" \t\r\n");
+        return value.substr(first, last - first + 1);
+    }
+
+    bool ParseBool(const std::wstring& value, bool* outBool)
+    {
+        if (!outBool)
+        {
+            return false;
+        }
+
+        if (_wcsicmp(value.c_str(), L"true") == 0 || value == L"1")
+        {
+            *outBool = true;
+            return true;
+        }
+
+        if (_wcsicmp(value.c_str(), L"false") == 0 || value == L"0")
+        {
+            *outBool = false;
+            return true;
+        }
+
+        return false;
+    }
+
+    bool ParseFloat(const std::wstring& value, float* outValue)
+    {
+        if (!outValue)
+        {
+            return false;
+        }
+
+        std::wistringstream stream(value);
+        stream >> *outValue;
+        return !stream.fail();
+    }
+
+    bool ParseInt(const std::wstring& value, int* outValue)
+    {
+        if (!outValue)
+        {
+            return false;
+        }
+
+        std::wistringstream stream(value);
+        stream >> *outValue;
+        return !stream.fail();
+    }
+
+    bool ParseFloat3(const std::wstring& value, XMFLOAT3* outValue)
+    {
+        if (!outValue)
+        {
+            return false;
+        }
+
+        std::wistringstream stream(value);
+        stream >> outValue->x >> outValue->y >> outValue->z;
+        return !stream.fail();
+    }
+
+    constexpr float kDefaultShadowBias = 0.0015f;
+    constexpr float kDefaultShadowStrength = 1.0f;
+    constexpr int kDefaultPcfRadius = 1;
+    constexpr float kDefaultDepthMin = 0.2f;
+    constexpr float kDefaultDepthMax = 1.0f;
+    constexpr float kShadowPreviewSize = 0.30f;
+
+    constexpr float kShadowBiasStep = 0.0002f;
+    constexpr float kShadowStrengthStep = 0.05f;
+    constexpr int kPcfRadiusStep = 1;
+    constexpr int kPcfRadiusMin = 0;
+    constexpr int kPcfRadiusMax = 4;
+    constexpr float kDepthStep = 0.02f;
+    constexpr float kDepthMinBound = 0.0f;
+    constexpr float kDepthMaxBound = 1.0f;
+    constexpr float kDepthRangeMinSpan = 0.01f;
+
+    constexpr float kShadowBiasMin = 0.0001f;
+    constexpr float kShadowBiasMax = 0.02f;
+    constexpr float kShadowStrengthMin = 0.0f;
+    constexpr float kShadowStrengthMax = 2.0f;
+
+    constexpr XMFLOAT3 kDefaultCameraPosition = XMFLOAT3(2.5f, 2.0f, -4.0f);
+    constexpr XMFLOAT3 kDefaultCameraTarget = XMFLOAT3(0.0f, 0.3f, 0.0f);
+    constexpr XMFLOAT3 kDefaultLightDirection = XMFLOAT3(-0.6f, -1.0f, -0.4f);
+    constexpr XMFLOAT3 kDefaultAmbientColor = XMFLOAT3(0.20f, 0.20f, 0.23f);
+    constexpr XMFLOAT3 kDefaultMaterialBaseColor = XMFLOAT3(0.80f, 0.77f, 0.70f);
+    constexpr float kLightOrbitAmplitude = 0.45f;
+}
 
 D3D12HelloWindow::D3D12HelloWindow(UINT width, UINT height, std::wstring name) :
     DXSample(width, height, name),
@@ -30,14 +152,215 @@ D3D12HelloWindow::D3D12HelloWindow(UINT width, UINT height, std::wstring name) :
     m_mappedSceneConstants(nullptr),
     m_indexCount(0),
     m_shadowResourceInSrvState(false),
-    m_frameIndex(0)
+    m_frameIndex(0),
+    m_cameraPosition(kDefaultCameraPosition),
+    m_cameraTarget(kDefaultCameraTarget),
+    m_lightDirectionBase(kDefaultLightDirection),
+    m_ambientColor(kDefaultAmbientColor),
+    m_materialBaseColor(kDefaultMaterialBaseColor),
+    m_shadowBias(kDefaultShadowBias),
+    m_shadowStrength(kDefaultShadowStrength),
+    m_pcfRadius(kDefaultPcfRadius),
+    m_shadowEnabled(true),
+    m_previewEnabled(true),
+    m_debugViewMode(DebugViewMode::Lit),
+    m_depthVisualizationMin(kDefaultDepthMin),
+    m_depthVisualizationMax(kDefaultDepthMax),
+    m_sceneConfigLoaded(false)
 {
 }
 
 void D3D12HelloWindow::OnInit()
 {
+    LoadSceneConfig();
     LoadPipeline();
     LoadAssets();
+    UpdateWindowCaption();
+}
+
+void D3D12HelloWindow::OnKeyDown(UINT8 key)
+{
+    switch (key)
+    {
+    case VK_F1:
+        m_debugViewMode = static_cast<DebugViewMode>((static_cast<uint32_t>(m_debugViewMode) + 1U) % 3U);
+        break;
+    case 'P':
+        m_shadowEnabled = !m_shadowEnabled;
+        break;
+    case 'V':
+        m_previewEnabled = !m_previewEnabled;
+        break;
+    case 'O':
+        m_shadowBias = ClampValue(m_shadowBias - kShadowBiasStep, kShadowBiasMin, kShadowBiasMax);
+        break;
+    case 'L':
+        m_shadowBias = ClampValue(m_shadowBias + kShadowBiasStep, kShadowBiasMin, kShadowBiasMax);
+        break;
+    case 'I':
+        m_shadowStrength = ClampValue(m_shadowStrength + kShadowStrengthStep, kShadowStrengthMin, kShadowStrengthMax);
+        break;
+    case 'K':
+        m_shadowStrength = ClampValue(m_shadowStrength - kShadowStrengthStep, kShadowStrengthMin, kShadowStrengthMax);
+        break;
+    case 'J':
+        m_pcfRadius = ClampValue(m_pcfRadius - kPcfRadiusStep, kPcfRadiusMin, kPcfRadiusMax);
+        break;
+    case 'M':
+        m_pcfRadius = ClampValue(m_pcfRadius + kPcfRadiusStep, kPcfRadiusMin, kPcfRadiusMax);
+        break;
+    case 'R':
+        m_depthVisualizationMin = ClampValue(m_depthVisualizationMin - kDepthStep, kDepthMinBound, m_depthVisualizationMax - kDepthRangeMinSpan);
+        break;
+    case 'T':
+        m_depthVisualizationMin = ClampValue(m_depthVisualizationMin + kDepthStep, kDepthMinBound, m_depthVisualizationMax - kDepthRangeMinSpan);
+        break;
+    case 'F':
+        m_depthVisualizationMax = ClampValue(m_depthVisualizationMax - kDepthStep, m_depthVisualizationMin + kDepthRangeMinSpan, kDepthMaxBound);
+        break;
+    case 'G':
+        m_depthVisualizationMax = ClampValue(m_depthVisualizationMax + kDepthStep, m_depthVisualizationMin + kDepthRangeMinSpan, kDepthMaxBound);
+        break;
+    case 'C':
+        LoadSceneConfig();
+        break;
+    default:
+        break;
+    }
+
+    UpdateWindowCaption();
+}
+
+void D3D12HelloWindow::LoadSceneConfig()
+{
+    const std::wstring configPath = GetAssetFullPath(L"shadow_scene.txt");
+    std::wifstream input(configPath);
+    if (!input.is_open())
+    {
+        m_sceneConfigLoaded = false;
+        return;
+    }
+
+    bool anyKeyLoaded = false;
+    std::wstring line;
+    while (std::getline(input, line))
+    {
+        const std::wstring trimmed = Trim(line);
+        if (trimmed.empty() || trimmed[0] == L'#')
+        {
+            continue;
+        }
+
+        const size_t eq = trimmed.find(L'=');
+        if (eq == std::wstring::npos)
+        {
+            continue;
+        }
+
+        const std::wstring key = Trim(trimmed.substr(0, eq));
+        const std::wstring value = Trim(trimmed.substr(eq + 1));
+
+        if (key == L"camera_pos")
+        {
+            anyKeyLoaded = ParseFloat3(value, &m_cameraPosition) || anyKeyLoaded;
+        }
+        else if (key == L"camera_target")
+        {
+            anyKeyLoaded = ParseFloat3(value, &m_cameraTarget) || anyKeyLoaded;
+        }
+        else if (key == L"light_dir")
+        {
+            anyKeyLoaded = ParseFloat3(value, &m_lightDirectionBase) || anyKeyLoaded;
+        }
+        else if (key == L"ambient_color")
+        {
+            anyKeyLoaded = ParseFloat3(value, &m_ambientColor) || anyKeyLoaded;
+        }
+        else if (key == L"material_base_color")
+        {
+            anyKeyLoaded = ParseFloat3(value, &m_materialBaseColor) || anyKeyLoaded;
+        }
+        else if (key == L"shadow_bias")
+        {
+            anyKeyLoaded = ParseFloat(value, &m_shadowBias) || anyKeyLoaded;
+        }
+        else if (key == L"shadow_strength")
+        {
+            anyKeyLoaded = ParseFloat(value, &m_shadowStrength) || anyKeyLoaded;
+        }
+        else if (key == L"pcf_radius")
+        {
+            int parsedRadius = m_pcfRadius;
+            if (ParseInt(value, &parsedRadius))
+            {
+                m_pcfRadius = parsedRadius;
+                anyKeyLoaded = true;
+            }
+        }
+        else if (key == L"shadow_enabled")
+        {
+            bool parsed = m_shadowEnabled;
+            if (ParseBool(value, &parsed))
+            {
+                m_shadowEnabled = parsed;
+                anyKeyLoaded = true;
+            }
+        }
+        else if (key == L"preview_enabled")
+        {
+            bool parsed = m_previewEnabled;
+            if (ParseBool(value, &parsed))
+            {
+                m_previewEnabled = parsed;
+                anyKeyLoaded = true;
+            }
+        }
+        else if (key == L"depth_min")
+        {
+            anyKeyLoaded = ParseFloat(value, &m_depthVisualizationMin) || anyKeyLoaded;
+        }
+        else if (key == L"depth_max")
+        {
+            anyKeyLoaded = ParseFloat(value, &m_depthVisualizationMax) || anyKeyLoaded;
+        }
+    }
+
+    m_shadowBias = ClampValue(m_shadowBias, kShadowBiasMin, kShadowBiasMax);
+    m_shadowStrength = ClampValue(m_shadowStrength, kShadowStrengthMin, kShadowStrengthMax);
+    m_pcfRadius = ClampValue(m_pcfRadius, kPcfRadiusMin, kPcfRadiusMax);
+    m_depthVisualizationMin = ClampValue(m_depthVisualizationMin, kDepthMinBound, kDepthMaxBound - kDepthRangeMinSpan);
+    m_depthVisualizationMax = ClampValue(m_depthVisualizationMax, m_depthVisualizationMin + kDepthRangeMinSpan, kDepthMaxBound);
+    m_sceneConfigLoaded = anyKeyLoaded;
+}
+
+void D3D12HelloWindow::UpdateWindowCaption()
+{
+    const wchar_t* mode = L"Lit";
+    switch (m_debugViewMode)
+    {
+    case DebugViewMode::ShadowFactor:
+        mode = L"ShadowFactor";
+        break;
+    case DebugViewMode::ShadowDepth:
+        mode = L"ShadowDepth";
+        break;
+    default:
+        mode = L"Lit";
+        break;
+    }
+
+    std::wostringstream text;
+    text << L"Mode=" << mode
+         << L" | Shadow=" << (m_shadowEnabled ? L"On" : L"Off")
+         << L" | Preview=" << (m_previewEnabled ? L"On" : L"Off")
+         << L" | Bias=" << std::fixed << std::setprecision(4) << m_shadowBias
+         << L" | Strength=" << std::setprecision(2) << m_shadowStrength
+         << L" | PCF=" << m_pcfRadius
+         << L" | DepthRange=[" << std::setprecision(2) << m_depthVisualizationMin << L", " << m_depthVisualizationMax << L"]"
+         << L" | SceneConfig=" << (m_sceneConfigLoaded ? L"Loaded" : L"Default")
+         << L" | Keys: F1/P/V/O/L/I/K/J/M/R/T/F/G/C";
+
+    SetCustomWindowText(text.str().c_str());
 }
 
 void D3D12HelloWindow::LoadPipeline()
@@ -226,6 +549,10 @@ void D3D12HelloWindow::LoadAssets()
         psoDesc.SampleDesc.Count = 1;
         ThrowIfFailed(m_device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&m_shadowPipelineState)));
     }
+
+    delete[] vsSceneData;
+    delete[] psSceneData;
+    delete[] vsShadowData;
 
     ThrowIfFailed(m_device->CreateCommandList(
         0,
@@ -449,31 +776,47 @@ void D3D12HelloWindow::BuildGeometry()
 
 void D3D12HelloWindow::UpdateConstants()
 {
-    XMVECTOR cameraPos = XMVectorSet(2.5f, 2.0f, -4.0f, 1.0f);
-    XMVECTOR sceneTarget = XMVectorSet(0.0f, 0.3f, 0.0f, 1.0f);
-    XMVECTOR up = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
-    XMMATRIX view = XMMatrixLookAtLH(cameraPos, sceneTarget, up);
-    XMMATRIX proj = XMMatrixPerspectiveFovLH(XM_PIDIV4, m_aspectRatio, 0.1f, 100.0f);
-    XMMATRIX viewProj = XMMatrixMultiply(view, proj);
+    const XMVECTOR cameraPos = XMVectorSet(m_cameraPosition.x, m_cameraPosition.y, m_cameraPosition.z, 1.0f);
+    const XMVECTOR sceneTarget = XMVectorSet(m_cameraTarget.x, m_cameraTarget.y, m_cameraTarget.z, 1.0f);
+    const XMVECTOR up = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
+    const XMMATRIX view = XMMatrixLookAtLH(cameraPos, sceneTarget, up);
+    const XMMATRIX proj = XMMatrixPerspectiveFovLH(XM_PIDIV4, m_aspectRatio, 0.1f, 100.0f);
+    const XMMATRIX viewProj = XMMatrixMultiply(view, proj);
 
     const float t = static_cast<float>(GetTickCount64() & 0xFFFF) * 0.001f;
-    const float orbit = 0.45f;
-    XMVECTOR lightDir = XMVector3Normalize(XMVectorSet(-0.6f + orbit * std::cos(t), -1.0f, -0.4f + orbit * std::sin(t), 0.0f));
-    XMVECTOR lightPos = XMVectorScale(lightDir, -6.0f);
-    XMMATRIX lightView = XMMatrixLookAtLH(lightPos, sceneTarget, up);
-    XMMATRIX lightProj = XMMatrixOrthographicLH(10.0f, 10.0f, 0.5f, 20.0f);
-    XMMATRIX lightViewProj = XMMatrixMultiply(lightView, lightProj);
+    const XMVECTOR baseLightDir = XMVectorSet(m_lightDirectionBase.x, m_lightDirectionBase.y, m_lightDirectionBase.z, 0.0f);
+    const XMVECTOR orbitOffset = XMVectorSet(kLightOrbitAmplitude * std::cos(t), 0.0f, kLightOrbitAmplitude * std::sin(t), 0.0f);
+    const XMVECTOR lightDir = XMVector3Normalize(baseLightDir + orbitOffset);
+    const XMVECTOR lightPos = XMVectorScale(lightDir, -6.0f);
+    const XMMATRIX lightView = XMMatrixLookAtLH(lightPos, sceneTarget, up);
+    const XMMATRIX lightProj = XMMatrixOrthographicLH(10.0f, 10.0f, 0.5f, 20.0f);
+    const XMMATRIX lightViewProj = XMMatrixMultiply(lightView, lightProj);
 
     XMStoreFloat4x4(&m_mappedSceneConstants->viewProj, viewProj);
     XMStoreFloat4x4(&m_mappedSceneConstants->lightViewProj, lightViewProj);
-    XMStoreFloat4(&m_mappedSceneConstants->lightDirAndBias, XMVectorSet(XMVectorGetX(lightDir), XMVectorGetY(lightDir), XMVectorGetZ(lightDir), 0.0015f));
-    m_mappedSceneConstants->ambientAndStrength = XMFLOAT4(0.20f, 0.20f, 0.23f, 1.0f);
+    XMStoreFloat4(
+        &m_mappedSceneConstants->lightDirAndBias,
+        XMVectorSet(XMVectorGetX(lightDir), XMVectorGetY(lightDir), XMVectorGetZ(lightDir), m_shadowBias));
+    m_mappedSceneConstants->ambientAndStrength = XMFLOAT4(m_ambientColor.x, m_ambientColor.y, m_ambientColor.z, 1.0f);
     m_mappedSceneConstants->shadowTexelSizeAndPadding = XMFLOAT4(1.0f / ShadowMapWidth, 1.0f / ShadowMapHeight, 0.0f, 0.0f);
+    m_mappedSceneConstants->materialBaseColor = XMFLOAT4(m_materialBaseColor.x, m_materialBaseColor.y, m_materialBaseColor.z, 1.0f);
+    m_mappedSceneConstants->shadowControl = XMFLOAT4(
+        m_shadowEnabled ? 1.0f : 0.0f,
+        m_shadowStrength,
+        static_cast<float>(m_pcfRadius),
+        static_cast<float>(m_debugViewMode));
+    m_mappedSceneConstants->depthPreviewControl = XMFLOAT4(
+        m_depthVisualizationMin,
+        m_depthVisualizationMax,
+        m_previewEnabled ? 1.0f : 0.0f,
+        kShadowPreviewSize);
+    m_mappedSceneConstants->screenAndPadding = XMFLOAT4(static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 0.0f);
 }
 
 void D3D12HelloWindow::OnUpdate()
 {
     UpdateConstants();
+    UpdateWindowCaption();
 }
 
 void D3D12HelloWindow::OnRender()
@@ -485,6 +828,7 @@ void D3D12HelloWindow::OnRender()
     ThrowIfFailed(m_swapChain->Present(1, 0));
 
     WaitForPreviousFrame();
+    InvalidateRect(Win32Application::GetHwnd(), nullptr, FALSE);
 }
 
 void D3D12HelloWindow::OnDestroy()

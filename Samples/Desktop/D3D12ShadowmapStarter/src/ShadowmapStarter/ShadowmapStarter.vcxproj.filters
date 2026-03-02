@@ -46,5 +46,8 @@
     <CustomBuild Include="shaders.hlsl">
       <Filter>Source Files</Filter>
     </CustomBuild>
+    <CustomBuild Include="shadow_scene.txt">
+      <Filter>Source Files</Filter>
+    </CustomBuild>
   </ItemGroup>
 </Project>
