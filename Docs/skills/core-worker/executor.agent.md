@@ -23,3 +23,10 @@ Use this file only when task tag is `[LEAF]` or auto-classification resolves to 
 
 ## Output Requirements
 - Step2 result package only (workflow will finalize).
+
+## Material/Shader Hard Constraints (MANDATORY)
+1. Do not use magic numbers for material behavior in C++/HLSL.
+2. Material parameters must come from material definitions or explicit CPU-side parameters, then be passed into shader via bindings.
+3. Allowed shader literals are only generic math constants (`0.0`, `1.0`, `-1.0`, `0.5`, `2.0`, `PI`, `INV_PI`, `EPSILON`); they must not encode material semantics.
+4. Any material semantic value (color/intensity/threshold/bias/scale) must be a named material field and be traceable from CPU -> buffer -> shader usage.
+5. If task requirements conflict with this rule, return `blocked` and report missing material contract instead of hardcoding values.
