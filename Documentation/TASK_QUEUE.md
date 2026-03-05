@@ -4,14 +4,6 @@
 - (none)
 
 ## TODO
-- [ ] **T-011 [LEAF][DOC] Falcor Rendering subsystem analysis**
-  - Goal: Analyze runtime logic chains for lighting/material/sampling.
-  - In Scope: `Source/Falcor/Rendering` (Lights/Materials/RTXDI/Volumes/Utils).
-  - Out of Scope: Mogwai UI/tool orchestration logic.
-  - Deliverables: `Documentation/research/module-analysis/T-011-falcor-rendering-system-module-analysis.md`
-  - Acceptance: Material parameter source and binding path are evidence-traceable.
-  - Dependencies: T-006, T-008, T-010
-
 - [ ] **T-012 [LEAF][DOC] Falcor DiffRendering subsystem analysis**
   - Goal: Extract differentiable rendering execution chains and key member relations.
   - In Scope: `Source/Falcor/DiffRendering`.
@@ -111,6 +103,7 @@
 - [x] **T-008 [LEAF][DOC] Falcor Graphics API / Program / State analysis**
 - [x] **T-009 [LEAF][DOC] Falcor RenderGraph infrastructure analysis**
 - [x] **T-010 [LEAF][DOC] Falcor Scene system analysis**
+- [x] **T-011 [LEAF][DOC] Falcor Rendering subsystem analysis**
 
 ## REVIEWED
 - (none)

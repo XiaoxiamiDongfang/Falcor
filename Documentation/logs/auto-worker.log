@@ -5,3 +5,4 @@
 2026-03-05 13:50:57 | T-008 | scope=LEAF intent=DOC result=done | report=Documentation/research/module-analysis/T-008-falcor-api-program-state-module-analysis.md | mermaid_strict_ok=true
 2026-03-05 14:19:00 | T-009 | scope=LEAF intent=DOC result=done | report=Documentation/research/module-analysis/T-009-falcor-rendergraph-infra-module-analysis.md | mermaid_strict_ok=true
 2026-03-05 14:50:16 | T-010 | scope=LEAF intent=DOC result=done | report=Documentation/research/module-analysis/T-010-falcor-scene-system-module-analysis.md | mermaid_strict_ok=true
+2026-03-05 15:19:51 | T-011 | scope=LEAF intent=DOC result=done | report=Documentation/research/module-analysis/T-011-falcor-rendering-system-module-analysis.md | mermaid_strict_ok=true

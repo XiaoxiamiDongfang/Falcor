@@ -42,5 +42,14 @@
                   "doc_report":  "Documentation/research/module-analysis/T-010-falcor-scene-system-module-analysis.md",
                   "notes":  "Scene module main-first analysis covering import/build root and per-frame update root.",
                   "test_evidence":  "validate_mermaid_blocks.py --strict --min-flowcharts 3 =\u003e ok=true, block_count=3"
+              },
+    "T-011":  {
+                  "scope_type":  "LEAF",
+                  "intent_type":  "DOC",
+                  "result":  "done",
+                  "updated_at":  "2026-03-05T15:19:51+08:00",
+                  "doc_report":  "Documentation/research/module-analysis/T-011-falcor-rendering-system-module-analysis.md",
+                  "notes":  "Rendering subsystem main-first analysis covering RTXDI frame sampling, BSDF integration, and emissive BVH update chains.",
+                  "test_evidence":  "validate_mermaid_blocks.py --strict --min-flowcharts 3 =\u003e ok=true, block_count=3"
               }
 }
