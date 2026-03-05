@@ -105,5 +105,14 @@
         "doc_report": "Documentation/research/module-analysis/T-017-renderpasses-denoise-upscale-module-analysis.md",
         "notes": "Denoise/upscale cluster analysis completed across DLSSPass, NRDPass, SVGFPass, and FLIPPass with comparable IO and fallback behavior.",
         "test_evidence": "validate_mermaid_blocks.py --strict --min-flowcharts 3 => ok=true, block_count=3"
+    },
+    "T-018": {
+        "scope_type": "LEAF",
+        "intent_type": "DOC",
+        "result": "done",
+        "updated_at": "2026-03-05T19:35:42+08:00",
+        "doc_report": "Documentation/research/module-analysis/T-018-renderpasses-scene-debug-module-analysis.md",
+        "notes": "Scene/debug/inspection cluster analysis completed across GBuffer, SceneDebugger, PixelInspectorPass, DebugPasses, and TestPasses with six-root observability chains.",
+        "test_evidence": "validate_mermaid_blocks.py --strict --min-flowcharts 3 => ok=true, block_count=3"
     }
 }
