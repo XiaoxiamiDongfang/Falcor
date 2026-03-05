@@ -4,14 +4,6 @@
 - (none)
 
 ## TODO
-- [ ] **T-010 [LEAF][DOC] Falcor Scene system analysis**
-  - Goal: Reconstruct Scene data organization/load/update/query logic chains.
-  - In Scope: `Source/Falcor/Scene` (Animation/Camera/Material/Lights/SDF/Volume).
-  - Out of Scope: RenderPass plugin composition.
-  - Deliverables: `Documentation/research/module-analysis/T-010-falcor-scene-system-module-analysis.md`
-  - Acceptance: Data/resource flow is traceable from CPU-side data to GPU structures.
-  - Dependencies: T-006, T-008
-
 - [ ] **T-011 [LEAF][DOC] Falcor Rendering subsystem analysis**
   - Goal: Analyze runtime logic chains for lighting/material/sampling.
   - In Scope: `Source/Falcor/Rendering` (Lights/Materials/RTXDI/Volumes/Utils).
@@ -118,6 +110,7 @@
 - [x] **T-007 [LEAF][DOC] Falcor Core Runtime & Platform analysis**
 - [x] **T-008 [LEAF][DOC] Falcor Graphics API / Program / State analysis**
 - [x] **T-009 [LEAF][DOC] Falcor RenderGraph infrastructure analysis**
+- [x] **T-010 [LEAF][DOC] Falcor Scene system analysis**
 
 ## REVIEWED
 - (none)
