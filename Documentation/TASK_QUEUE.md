@@ -4,14 +4,6 @@
 - (none)
 
 ## TODO
-- [ ] **T-016 [LEAF][DOC] RenderPasses utility/composition cluster analysis**
-  - Goal: Analyze dependencies and scheduling chains for utility/composition passes.
-  - In Scope: `AccumulatePass, BlitPass, ImageLoader, OverlaySamplePass, Utils, SimplePostFX, ToneMapper, TAA`.
-  - Out of Scope: Path tracing and denoise-specific passes.
-  - Deliverables: `Documentation/research/module-analysis/T-016-renderpasses-utility-composition-module-analysis.md`
-  - Acceptance: Input/output resource and fallback paths are explicit.
-  - Dependencies: T-006, T-009, T-011, T-015
-
 - [ ] **T-017 [LEAF][DOC] RenderPasses denoise/upscale cluster analysis**
   - Goal: Analyze key logic and data paths for denoise/upscale pass family.
   - In Scope: `DLSSPass, NRDPass, SVGFPass, FLIPPass`.
@@ -76,6 +68,7 @@
 - [x] **T-013 [LEAF][DOC] Modules/USDUtils analysis**
 - [x] **T-014 [LEAF][DOC] Importer plugins cluster analysis**
 - [x] **T-015 [LEAF][DOC] Mogwai orchestration analysis**
+- [x] **T-016 [LEAF][DOC] RenderPasses utility/composition cluster analysis**
 
 ## REVIEWED
 - (none)
