@@ -4,13 +4,7 @@
 - (none)
 
 ## TODO
-- [ ] **T-022 [LEAF][DOC] Tools cluster analysis**
-  - Goal: Analyze tooling responsibilities and interaction boundaries.
-  - In Scope: `FalcorTest, ImageCompare, RenderGraphEditor`.
-  - Out of Scope: Core render pass algorithms.
-  - Deliverables: `Documentation/research/module-analysis/T-022-tools-cluster-module-analysis.md`
-  - Acceptance: Tooling integration boundaries and risk points are identified.
-  - Dependencies: T-006, T-009, T-015
+- (none)
 
 ## DONE (Pending Review)
 - [x] **T-001 [ARCH][DOC] Shadowmap sub-application architecture and full visualization test scene decomposition**
@@ -58,6 +52,13 @@
   - Deliverables: `Documentation/research/module-analysis/T-021-samples-advanced-template-module-analysis.md`
   - Acceptance: Template reuse boundaries and advanced extension points are explicit.
   - Dependencies: T-006, T-015, T-019
+- [x] **T-022 [LEAF][DOC] Tools cluster analysis**
+  - Goal: Analyze tooling responsibilities and interaction boundaries.
+  - In Scope: `FalcorTest, ImageCompare, RenderGraphEditor`.
+  - Out of Scope: Core render pass algorithms.
+  - Deliverables: `Documentation/research/module-analysis/T-022-tools-cluster-module-analysis.md`
+  - Acceptance: Tooling integration boundaries and risk points are identified.
+  - Dependencies: T-006, T-009, T-015
 
 ## REVIEWED
 - (none)

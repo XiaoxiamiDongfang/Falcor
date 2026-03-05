@@ -141,5 +141,14 @@
         "doc_report": "Documentation/research/module-analysis/T-021-samples-advanced-template-module-analysis.md",
         "notes": "Samples advanced and template analysis completed across CudaInterop, ShaderToy, and SampleAppTemplate with explicit extension ladder coverage.",
         "test_evidence": "validate_mermaid_blocks.py --strict --min-flowcharts 3 => ok=true, block_count=3"
+    },
+    "T-022": {
+        "scope_type": "LEAF",
+        "intent_type": "DOC",
+        "result": "done",
+        "updated_at": "2026-03-05T21:26:53+08:00",
+        "doc_report": "Documentation/research/module-analysis/T-022-tools-cluster-module-analysis.md",
+        "notes": "Tools cluster analysis completed across FalcorTest, ImageCompare, and RenderGraphEditor with three-root call, interaction, and problem-solution coverage.",
+        "test_evidence": "validate_mermaid_blocks.py --strict --min-flowcharts 3 => ok=true, block_count=3, mmdc_found=false"
     }
 }
