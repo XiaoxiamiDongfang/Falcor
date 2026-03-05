@@ -4,14 +4,6 @@
 - (none)
 
 ## TODO
-- [ ] **T-015 [LEAF][DOC] Mogwai orchestration analysis**
-  - Goal: Reconstruct Mogwai orchestration chains across RenderGraph/Scene/Pass.
-  - In Scope: `Source/Mogwai`.
-  - Out of Scope: Internal algorithm details inside single render passes.
-  - Deliverables: `Documentation/research/module-analysis/T-015-mogwai-orchestration-module-analysis.md`
-  - Acceptance: Sequence diagram covers app startup to main frame execution path.
-  - Dependencies: T-006, T-009, T-010, T-011
-
 - [ ] **T-016 [LEAF][DOC] RenderPasses utility/composition cluster analysis**
   - Goal: Analyze dependencies and scheduling chains for utility/composition passes.
   - In Scope: `AccumulatePass, BlitPass, ImageLoader, OverlaySamplePass, Utils, SimplePostFX, ToneMapper, TAA`.
@@ -83,6 +75,7 @@
 - [x] **T-012 [LEAF][DOC] Falcor DiffRendering subsystem analysis**
 - [x] **T-013 [LEAF][DOC] Modules/USDUtils analysis**
 - [x] **T-014 [LEAF][DOC] Importer plugins cluster analysis**
+- [x] **T-015 [LEAF][DOC] Mogwai orchestration analysis**
 
 ## REVIEWED
 - (none)

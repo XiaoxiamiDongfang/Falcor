@@ -78,5 +78,14 @@
         "doc_report": "Documentation/research/module-analysis/T-014-importer-plugins-module-analysis.md",
         "notes": "Importer plugins cluster analysis completed with five main roots (Assimp/Mitsuba/PBRT/Python/USD), unified dispatch chain, and divergence mapping.",
         "test_evidence": "validate_mermaid_blocks.py --strict --min-flowcharts 3 => ok=true, block_count=3"
+    },
+    "T-015": {
+        "scope_type": "LEAF",
+        "intent_type": "DOC",
+        "result": "done",
+        "updated_at": "2026-03-05T17:25:11+08:00",
+        "doc_report": "Documentation/research/module-analysis/T-015-mogwai-orchestration-module-analysis.md",
+        "notes": "Mogwai orchestration analysis completed with startup/frame/mutation three-root model and script-to-graph integration chain.",
+        "test_evidence": "validate_mermaid_blocks.py --strict --min-flowcharts 3 => ok=true, block_count=4"
     }
 }
