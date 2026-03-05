@@ -1,0 +1,19 @@
+{
+  "T-006": {
+    "scope_type": "ARCH",
+    "intent_type": "DOC",
+    "result": "done",
+    "updated_at": "2026-03-05T13:45:00+08:00",
+    "research_report": "Documentation/research/T-006-Falcor-architecture-deconstruction.md",
+    "notes": "Falcor Source full decomposition complete; generated T-007..T-022 merged LEAF DOC queue tasks."
+  },
+  "T-007": {
+    "scope_type": "LEAF",
+    "intent_type": "DOC",
+    "result": "done",
+    "updated_at": "2026-03-05T13:33:43+08:00",
+    "doc_report": "Documentation/research/module-analysis/T-007-falcor-core-runtime-platform-module-analysis.md",
+    "notes": "Main-first dual-root runtime/platform analysis covering SampleApp and Testbed loops.",
+    "test_evidence": "validate_mermaid_blocks.py --strict --min-flowcharts 3 => ok=true, block_count=3"
+  }
+}
