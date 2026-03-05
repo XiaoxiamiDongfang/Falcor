@@ -14,3 +14,4 @@
 2026-03-05 18:51:59 | T-017 | scope=LEAF intent=DOC result=done | report=Documentation/research/module-analysis/T-017-renderpasses-denoise-upscale-module-analysis.md | mermaid_strict_ok=true
 2026-03-05 19:35:50 | T-018 | scope=LEAF intent=DOC result=done | report=Documentation/research/module-analysis/T-018-renderpasses-scene-debug-module-analysis.md | mermaid_strict_ok=true
 2026-03-05 19:55:19 | T-019 | scope=LEAF intent=DOC result=done | report=Documentation/research/module-analysis/T-019-renderpasses-pathtracing-inverse-module-analysis.md | mermaid_strict_ok=true
+2026-03-05 20:22:16 | T-020 | scope=LEAF intent=DOC result=done | report=Documentation/research/module-analysis/T-020-samples-foundation-module-analysis.md | mermaid_strict_ok=true

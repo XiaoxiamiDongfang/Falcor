@@ -123,5 +123,14 @@
         "doc_report": "Documentation/research/module-analysis/T-019-renderpasses-pathtracing-inverse-module-analysis.md",
         "notes": "Path tracing and inverse cluster analysis completed across forward, differentiable, direct illumination, BSDF optimization, and diagnostics modules with six-root chains.",
         "test_evidence": "validate_mermaid_blocks.py --strict --min-flowcharts 3 => ok=true, block_count=3"
+    },
+    "T-020": {
+        "scope_type": "LEAF",
+        "intent_type": "DOC",
+        "result": "done",
+        "updated_at": "2026-03-05T20:22:08+08:00",
+        "doc_report": "Documentation/research/module-analysis/T-020-samples-foundation-module-analysis.md",
+        "notes": "Samples foundation analysis completed across HelloDXR, MultiSampling, and Visualization2D with unified startup/frame/interaction chains.",
+        "test_evidence": "validate_mermaid_blocks.py --strict --min-flowcharts 3 => ok=true, block_count=3"
     }
 }

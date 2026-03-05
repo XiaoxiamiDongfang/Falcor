@@ -4,14 +4,6 @@
 - (none)
 
 ## TODO
-- [ ] **T-020 [LEAF][DOC] Samples foundation cluster analysis**
-  - Goal: Analyze common startup/resource/rendering chains in foundation samples.
-  - In Scope: `HelloDXR, MultiSampling, Visualization2D`.
-  - Out of Scope: Advanced/template samples.
-  - Deliverables: `Documentation/research/module-analysis/T-020-samples-foundation-module-analysis.md`
-  - Acceptance: Unified sample skeleton chain and divergences are documented.
-  - Dependencies: T-006, T-015, T-016
-
 - [ ] **T-021 [LEAF][DOC] Samples advanced/template cluster analysis**
   - Goal: Analyze extension paths for advanced samples and templates.
   - In Scope: `CudaInterop, ShaderToy, SampleAppTemplate`.
@@ -60,6 +52,13 @@
   - Deliverables: `Documentation/research/module-analysis/T-019-renderpasses-pathtracing-inverse-module-analysis.md`
   - Acceptance: At least 2 complete leaf->mid->root chains covering forward and inverse paths.
   - Dependencies: T-006, T-011, T-012, T-016, T-018
+- [x] **T-020 [LEAF][DOC] Samples foundation cluster analysis**
+  - Goal: Analyze common startup/resource/rendering chains in foundation samples.
+  - In Scope: `HelloDXR, MultiSampling, Visualization2D`.
+  - Out of Scope: Advanced/template samples.
+  - Deliverables: `Documentation/research/module-analysis/T-020-samples-foundation-module-analysis.md`
+  - Acceptance: Unified sample skeleton chain and divergences are documented.
+  - Dependencies: T-006, T-015, T-016
 
 ## REVIEWED
 - (none)
