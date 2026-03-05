@@ -10,7 +10,9 @@
             "name": "base",
             "description": "Base configuration inherited by all presets.",
             "hidden": true,
-            "cacheVariables": {},
+            "cacheVariables": {
+                "CMAKE_POLICY_VERSION_MINIMUM": "3.5"
+            },
             "cmakeExecutable": "${sourceDir}/tools/.packman/cmake/bin/cmake",
             "binaryDir": "${sourceDir}/build/${presetName}"
         },
