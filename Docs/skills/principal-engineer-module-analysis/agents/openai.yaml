@@ -1,4 +1,0 @@
-interface:
-  display_name: "Principal Engineer Module Analysis"
-  short_description: "Leaf-to-root C++ module analysis with Mermaid validation"
-  default_prompt: "Use $principal-engineer-module-analysis to analyze a complex C++ rendering module from leaf nodes to root orchestration and output a validated Mermaid markdown report."
