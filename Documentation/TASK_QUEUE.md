@@ -4,14 +4,6 @@
 - (none)
 
 ## TODO
-- [ ] **T-008 [LEAF][DOC] Falcor Graphics API / Program / State analysis**
-  - Goal: Analyze API/Program/State contracts and call chains.
-  - In Scope: `Source/Falcor/Core/API`, `Source/Falcor/Core/Program`, `Source/Falcor/Core/State`.
-  - Out of Scope: Scene/Rendering business strategy.
-  - Deliverables: `Documentation/research/module-analysis/T-008-falcor-api-program-state-module-analysis.md`
-  - Acceptance: 4 flowcharts + class + sequence and deep evidence rules satisfied.
-  - Dependencies: T-006
-
 - [ ] **T-009 [LEAF][DOC] Falcor RenderGraph infrastructure analysis**
   - Goal: Trace RenderGraph compile/execute/resource dependency chain.
   - In Scope: `Source/Falcor/RenderGraph`, framework-level `Source/Falcor/RenderPasses`.
@@ -132,6 +124,7 @@
 - [x] **T-005 [LEAF][DEV] Final validation package and delivery docs for Shadowmap**
 - [x] **T-006 [ARCH][DOC] Falcor full-module architecture decomposition and LEAF split**
 - [x] **T-007 [LEAF][DOC] Falcor Core Runtime & Platform analysis**
+- [x] **T-008 [LEAF][DOC] Falcor Graphics API / Program / State analysis**
 
 ## REVIEWED
 - (none)

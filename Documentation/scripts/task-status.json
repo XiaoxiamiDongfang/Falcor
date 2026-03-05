@@ -15,5 +15,14 @@
     "doc_report": "Documentation/research/module-analysis/T-007-falcor-core-runtime-platform-module-analysis.md",
     "notes": "Main-first dual-root runtime/platform analysis covering SampleApp and Testbed loops.",
     "test_evidence": "validate_mermaid_blocks.py --strict --min-flowcharts 3 => ok=true, block_count=3"
+  },
+  "T-008": {
+    "scope_type": "LEAF",
+    "intent_type": "DOC",
+    "result": "done",
+    "updated_at": "2026-03-05T13:50:52+08:00",
+    "doc_report": "Documentation/research/module-analysis/T-008-falcor-api-program-state-module-analysis.md",
+    "notes": "Main-first analysis across Device, ProgramManager, ProgramVersion, GraphicsState and ComputeState pipelines.",
+    "test_evidence": "validate_mermaid_blocks.py --strict --min-flowcharts 3 => ok=true, block_count=3"
   }
 }

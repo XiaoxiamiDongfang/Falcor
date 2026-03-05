@@ -2,3 +2,4 @@
 2026-03-05 13:46:00 | Step0 gate | CONSISTENCY_OK, IN PROGRESS clean, stash empty, index.lock absent.
 2026-03-05 15:30:00 | workflow-v2-migration | scope=ARCH intent=DOC result=done | dual-axis tags enabled; coverage index and bootstrap audit initialized.
 2026-03-05 13:33:48 | T-007 | scope=LEAF intent=DOC result=done | report=Documentation/research/module-analysis/T-007-falcor-core-runtime-platform-module-analysis.md | mermaid_strict_ok=true
+2026-03-05 13:50:57 | T-008 | scope=LEAF intent=DOC result=done | report=Documentation/research/module-analysis/T-008-falcor-api-program-state-module-analysis.md | mermaid_strict_ok=true
