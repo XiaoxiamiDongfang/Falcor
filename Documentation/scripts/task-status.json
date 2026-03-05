@@ -150,5 +150,15 @@
         "doc_report": "Documentation/research/module-analysis/T-022-tools-cluster-module-analysis.md",
         "notes": "Tools cluster analysis completed across FalcorTest, ImageCompare, and RenderGraphEditor with three-root call, interaction, and problem-solution coverage.",
         "test_evidence": "validate_mermaid_blocks.py --strict --min-flowcharts 3 => ok=true, block_count=3, mmdc_found=false"
+    },
+    "ARCH-AUDIT-20260305": {
+        "scope_type": "ARCH",
+        "intent_type": "DOC",
+        "result": "done",
+        "updated_at": "2026-03-05T21:48:37+08:00",
+        "coverage_audit_report": "Documentation/research/architecture-audits/2026-03-05-coverage-audit-214837.md",
+        "queue_changes": "none",
+        "notes": "Audit Mode run with empty TODO. Coverage index remains complete (16/16 done) against 46-module baseline; no backfill tasks required.",
+        "test_evidence": "check-queue-consistency.ps1 => CONSISTENCY_OK; source snapshot counts verified: 46 total"
     }
 }
