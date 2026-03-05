@@ -4,14 +4,6 @@
 - (none)
 
 ## TODO
-- [ ] **T-013 [LEAF][DOC] Modules/USDUtils analysis**
-  - Goal: Identify USDUtils role and dependencies in Scene/Importer systems.
-  - In Scope: `Source/Modules/USDUtils`.
-  - Out of Scope: Non-USD importer internals.
-  - Deliverables: `Documentation/research/module-analysis/T-013-usdutils-module-analysis.md`
-  - Acceptance: Interaction diagram between USDUtils and Scene/Importer is explicit.
-  - Dependencies: T-006, T-010
-
 - [ ] **T-014 [LEAF][DOC] Importer plugins cluster analysis**
   - Goal: Build unified contracts and divergence chains for importer plugins.
   - In Scope: `Source/plugins/importers/{AssimpImporter,MitsubaImporter,PBRTImporter,PythonImporter,USDImporter}`.
@@ -97,6 +89,7 @@
 - [x] **T-010 [LEAF][DOC] Falcor Scene system analysis**
 - [x] **T-011 [LEAF][DOC] Falcor Rendering subsystem analysis**
 - [x] **T-012 [LEAF][DOC] Falcor DiffRendering subsystem analysis**
+- [x] **T-013 [LEAF][DOC] Modules/USDUtils analysis**
 
 ## REVIEWED
 - (none)

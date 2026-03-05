@@ -60,5 +60,14 @@
                   "doc_report":  "Documentation/research/module-analysis/T-012-falcor-diffrendering-module-analysis.md",
                   "notes":  "DiffRendering analysis focused on SceneGradients initialization, shader accumulation, and aggregation consumption chain.",
                   "test_evidence":  "validate_mermaid_blocks.py --strict --min-flowcharts 3 =\u003e ok=true, block_count=3"
+              },
+    "T-013":  {
+                  "scope_type":  "LEAF",
+                  "intent_type":  "DOC",
+                  "result":  "done",
+                  "updated_at":  "2026-03-05T16:19:20+08:00",
+                  "doc_report":  "Documentation/research/module-analysis/T-013-usdutils-module-analysis.md",
+                  "notes":  "USDUtils analysis covered PreviewSurface conversion, tessellation pipeline, and concurrent material cache behavior with USDImporter integration.",
+                  "test_evidence":  "validate_mermaid_blocks.py --strict --min-flowcharts 3 =\u003e ok=true, block_count=3"
               }
 }
