@@ -11,3 +11,4 @@
 2026-03-05 16:56:48 | T-014 | scope=LEAF intent=DOC result=done | report=Documentation/research/module-analysis/T-014-importer-plugins-module-analysis.md | mermaid_strict_ok=true
 2026-03-05 17:25:11 | T-015 | scope=LEAF intent=DOC result=done | report=Documentation/research/module-analysis/T-015-mogwai-orchestration-module-analysis.md | mermaid_strict_ok=true
 2026-03-05 18:25:08 | T-016 | scope=LEAF intent=DOC result=done | report=Documentation/research/module-analysis/T-016-renderpasses-utility-composition-module-analysis.md | mermaid_strict_ok=true
+2026-03-05 18:51:59 | T-017 | scope=LEAF intent=DOC result=done | report=Documentation/research/module-analysis/T-017-renderpasses-denoise-upscale-module-analysis.md | mermaid_strict_ok=true

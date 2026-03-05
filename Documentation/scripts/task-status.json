@@ -96,5 +96,14 @@
         "doc_report": "Documentation/research/module-analysis/T-016-renderpasses-utility-composition-module-analysis.md",
         "notes": "Utility/composition render passes analysis completed with three roots (Accumulate/ToneMapper/TAA) and explicit IO fallback chains.",
         "test_evidence": "validate_mermaid_blocks.py --strict --min-flowcharts 3 => ok=true, block_count=3"
+    },
+    "T-017": {
+        "scope_type": "LEAF",
+        "intent_type": "DOC",
+        "result": "done",
+        "updated_at": "2026-03-05T18:51:59+08:00",
+        "doc_report": "Documentation/research/module-analysis/T-017-renderpasses-denoise-upscale-module-analysis.md",
+        "notes": "Denoise/upscale cluster analysis completed across DLSSPass, NRDPass, SVGFPass, and FLIPPass with comparable IO and fallback behavior.",
+        "test_evidence": "validate_mermaid_blocks.py --strict --min-flowcharts 3 => ok=true, block_count=3"
     }
 }

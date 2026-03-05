@@ -4,14 +4,6 @@
 - (none)
 
 ## TODO
-- [ ] **T-017 [LEAF][DOC] RenderPasses denoise/upscale cluster analysis**
-  - Goal: Analyze key logic and data paths for denoise/upscale pass family.
-  - In Scope: `DLSSPass, NRDPass, SVGFPass, FLIPPass`.
-  - Out of Scope: Non-denoise/upscale general passes.
-  - Deliverables: `Documentation/research/module-analysis/T-017-renderpasses-denoise-upscale-module-analysis.md`
-  - Acceptance: Each pass has minimal comparable input/output chain documented.
-  - Dependencies: T-006, T-011, T-016
-
 - [ ] **T-018 [LEAF][DOC] RenderPasses scene/debug/inspection cluster analysis**
   - Goal: Analyze scene debug and inspection chains (GBuffer/Debug/Inspector).
   - In Scope: `GBuffer, SceneDebugger, PixelInspectorPass, DebugPasses, TestPasses`.
@@ -69,6 +61,7 @@
 - [x] **T-014 [LEAF][DOC] Importer plugins cluster analysis**
 - [x] **T-015 [LEAF][DOC] Mogwai orchestration analysis**
 - [x] **T-016 [LEAF][DOC] RenderPasses utility/composition cluster analysis**
+- [x] **T-017 [LEAF][DOC] RenderPasses denoise/upscale cluster analysis**
 
 ## REVIEWED
 - (none)
