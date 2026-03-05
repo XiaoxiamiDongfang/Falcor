@@ -4,14 +4,6 @@
 - (none)
 
 ## TODO
-- [ ] **T-014 [LEAF][DOC] Importer plugins cluster analysis**
-  - Goal: Build unified contracts and divergence chains for importer plugins.
-  - In Scope: `Source/plugins/importers/{AssimpImporter,MitsubaImporter,PBRTImporter,PythonImporter,USDImporter}`.
-  - Out of Scope: Runtime render-pass algorithms.
-  - Deliverables: `Documentation/research/module-analysis/T-014-importer-plugins-module-analysis.md`
-  - Acceptance: Entry/conversion/failure paths for each importer are clearly separated.
-  - Dependencies: T-006, T-010, T-013
-
 - [ ] **T-015 [LEAF][DOC] Mogwai orchestration analysis**
   - Goal: Reconstruct Mogwai orchestration chains across RenderGraph/Scene/Pass.
   - In Scope: `Source/Mogwai`.
@@ -90,6 +82,7 @@
 - [x] **T-011 [LEAF][DOC] Falcor Rendering subsystem analysis**
 - [x] **T-012 [LEAF][DOC] Falcor DiffRendering subsystem analysis**
 - [x] **T-013 [LEAF][DOC] Modules/USDUtils analysis**
+- [x] **T-014 [LEAF][DOC] Importer plugins cluster analysis**
 
 ## REVIEWED
 - (none)
