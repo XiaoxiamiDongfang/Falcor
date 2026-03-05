@@ -4,14 +4,6 @@
 - (none)
 
 ## TODO
-- [ ] **T-009 [LEAF][DOC] Falcor RenderGraph infrastructure analysis**
-  - Goal: Trace RenderGraph compile/execute/resource dependency chain.
-  - In Scope: `Source/Falcor/RenderGraph`, framework-level `Source/Falcor/RenderPasses`.
-  - Out of Scope: Business-specific pass algorithms.
-  - Deliverables: `Documentation/research/module-analysis/T-009-falcor-rendergraph-infra-module-analysis.md`
-  - Acceptance: At least 2 complete leaf->mid->root chains covering compile and execute.
-  - Dependencies: T-006, T-008
-
 - [ ] **T-010 [LEAF][DOC] Falcor Scene system analysis**
   - Goal: Reconstruct Scene data organization/load/update/query logic chains.
   - In Scope: `Source/Falcor/Scene` (Animation/Camera/Material/Lights/SDF/Volume).
@@ -125,6 +117,7 @@
 - [x] **T-006 [ARCH][DOC] Falcor full-module architecture decomposition and LEAF split**
 - [x] **T-007 [LEAF][DOC] Falcor Core Runtime & Platform analysis**
 - [x] **T-008 [LEAF][DOC] Falcor Graphics API / Program / State analysis**
+- [x] **T-009 [LEAF][DOC] Falcor RenderGraph infrastructure analysis**
 
 ## REVIEWED
 - (none)
