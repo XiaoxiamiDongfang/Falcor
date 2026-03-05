@@ -4,14 +4,6 @@
 - (none)
 
 ## TODO
-- [ ] **T-021 [LEAF][DOC] Samples advanced/template cluster analysis**
-  - Goal: Analyze extension paths for advanced samples and templates.
-  - In Scope: `CudaInterop, ShaderToy, SampleAppTemplate`.
-  - Out of Scope: Foundation samples.
-  - Deliverables: `Documentation/research/module-analysis/T-021-samples-advanced-template-module-analysis.md`
-  - Acceptance: Template reuse boundaries and advanced extension points are explicit.
-  - Dependencies: T-006, T-015, T-019
-
 - [ ] **T-022 [LEAF][DOC] Tools cluster analysis**
   - Goal: Analyze tooling responsibilities and interaction boundaries.
   - In Scope: `FalcorTest, ImageCompare, RenderGraphEditor`.
@@ -59,6 +51,13 @@
   - Deliverables: `Documentation/research/module-analysis/T-020-samples-foundation-module-analysis.md`
   - Acceptance: Unified sample skeleton chain and divergences are documented.
   - Dependencies: T-006, T-015, T-016
+- [x] **T-021 [LEAF][DOC] Samples advanced/template cluster analysis**
+  - Goal: Analyze extension paths for advanced samples and templates.
+  - In Scope: `CudaInterop, ShaderToy, SampleAppTemplate`.
+  - Out of Scope: Foundation samples.
+  - Deliverables: `Documentation/research/module-analysis/T-021-samples-advanced-template-module-analysis.md`
+  - Acceptance: Template reuse boundaries and advanced extension points are explicit.
+  - Dependencies: T-006, T-015, T-019
 
 ## REVIEWED
 - (none)
