@@ -4,14 +4,6 @@
 - (none)
 
 ## TODO
-- [ ] **T-019 [LEAF][DOC] RenderPasses path tracing/inverse cluster analysis**
-  - Goal: Aggregate path tracing and inverse-rendering critical execution chains.
-  - In Scope: `MinimalPathTracer, PathTracer, WhittedRayTracer, WARDiffPathTracer, RTXDIPass, ModulateIllumination, BSDFViewer, BSDFOptimizer, ErrorMeasurePass, SDFEditor, RenderPassTemplate`.
-  - Out of Scope: UI-only tooling logic.
-  - Deliverables: `Documentation/research/module-analysis/T-019-renderpasses-pathtracing-inverse-module-analysis.md`
-  - Acceptance: At least 2 complete leaf->mid->root chains covering forward and inverse paths.
-  - Dependencies: T-006, T-011, T-012, T-016, T-018
-
 - [ ] **T-020 [LEAF][DOC] Samples foundation cluster analysis**
   - Goal: Analyze common startup/resource/rendering chains in foundation samples.
   - In Scope: `HelloDXR, MultiSampling, Visualization2D`.
@@ -61,6 +53,13 @@
   - Deliverables: `Documentation/research/module-analysis/T-018-renderpasses-scene-debug-module-analysis.md`
   - Acceptance: Observability-related data flows and key breakpoints are covered.
   - Dependencies: T-006, T-010, T-011, T-016
+- [x] **T-019 [LEAF][DOC] RenderPasses path tracing/inverse cluster analysis**
+  - Goal: Aggregate path tracing and inverse-rendering critical execution chains.
+  - In Scope: `MinimalPathTracer, PathTracer, WhittedRayTracer, WARDiffPathTracer, RTXDIPass, ModulateIllumination, BSDFViewer, BSDFOptimizer, ErrorMeasurePass, SDFEditor, RenderPassTemplate`.
+  - Out of Scope: UI-only tooling logic.
+  - Deliverables: `Documentation/research/module-analysis/T-019-renderpasses-pathtracing-inverse-module-analysis.md`
+  - Acceptance: At least 2 complete leaf->mid->root chains covering forward and inverse paths.
+  - Dependencies: T-006, T-011, T-012, T-016, T-018
 
 ## REVIEWED
 - (none)
