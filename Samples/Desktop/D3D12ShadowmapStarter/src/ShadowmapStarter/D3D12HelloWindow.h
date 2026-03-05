@@ -27,11 +27,17 @@ public:
     virtual void OnRender();
     virtual void OnDestroy();
     virtual void OnKeyDown(UINT8 key);
+    virtual void OnKeyUp(UINT8 key);
 
 private:
     static const UINT FrameCount = 2;
     static const UINT ShadowMapWidth = 1024;
     static const UINT ShadowMapHeight = 1024;
+    enum class SceneSource : uint32_t
+    {
+        StarterBox = 0,
+        BundlesOccCity = 1
+    };
 
     enum class DebugViewMode : uint32_t
     {
@@ -116,6 +122,15 @@ private:
     float m_depthVisualizationMin;
     float m_depthVisualizationMax;
     bool m_sceneConfigLoaded;
+    bool m_navigationActive;
+    float m_cameraYawDeg;
+    float m_cameraPitchDeg;
+    float m_navigationMoveSpeed;
+    float m_navigationShiftMultiplier;
+    float m_navigationMouseSensitivity;
+    uint64_t m_lastUpdateTickMs;
+    SceneSource m_sceneSource;
+    bool m_externalSceneLoaded;
 
     void LoadPipeline();
     void LoadAssets();
@@ -125,4 +140,6 @@ private:
     void UpdateConstants();
     void UpdateWindowCaption();
     void LoadSceneConfig();
+    void UpdateNavigation(double deltaSeconds);
+    void SyncViewAnglesFromTarget();
 };

@@ -12,15 +12,21 @@
 #include "stdafx.h"
 #include "D3D12HelloWindow.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstring>
 #include <fstream>
 #include <iomanip>
+#include <limits>
+#include <memory>
 #include <sstream>
 #include <string>
+#include <vector>
 
-extern "C" { __declspec(dllexport) extern const UINT D3D12SDKVersion = 618; }
-extern "C" { __declspec(dllexport) extern const char* D3D12SDKPath = u8".\\D3D12\\"; }
+// NOTE:
+// Keep this sample on system D3D12 runtime to avoid Agility SDK bootstrap failures
+// on machines where local ".\\D3D12\\d3d12core.dll" is not deployed.
 
 namespace
 {
@@ -138,6 +144,89 @@ namespace
     constexpr XMFLOAT3 kDefaultAmbientColor = XMFLOAT3(0.20f, 0.20f, 0.23f);
     constexpr XMFLOAT3 kDefaultMaterialBaseColor = XMFLOAT3(0.80f, 0.77f, 0.70f);
     constexpr float kLightOrbitAmplitude = 0.45f;
+    constexpr float kDefaultMoveSpeed = 5.0f;
+    constexpr float kDefaultShiftMultiplier = 3.0f;
+    constexpr float kDefaultMouseSensitivity = 0.08f;
+    constexpr float kPitchLimitDeg = 89.0f;
+    constexpr float kMoveSpeedMin = 0.1f;
+    constexpr float kMoveSpeedMax = 100.0f;
+    constexpr float kMouseSensitivityMin = 0.01f;
+    constexpr float kMouseSensitivityMax = 1.0f;
+    constexpr float kSpeedAdjustStep = 0.5f;
+
+    constexpr UINT kOccCityVertexDataOffset = 524288;
+    constexpr UINT kOccCityVertexDataSize = 820248;
+    constexpr UINT kOccCityIndexDataOffset = 1344536;
+    constexpr UINT kOccCityIndexDataSize = 74568;
+    constexpr UINT kOccCityVertexStride = 44;
+
+    bool FileExists(const std::wstring& path)
+    {
+        const DWORD attributes = GetFileAttributesW(path.c_str());
+        return attributes != INVALID_FILE_ATTRIBUTES && ((attributes & FILE_ATTRIBUTE_DIRECTORY) == 0);
+    }
+
+    std::wstring GetParentPath(const std::wstring& path)
+    {
+        const size_t slash = path.find_last_of(L"\\/");
+        if (slash == std::wstring::npos)
+        {
+            return L"";
+        }
+
+        return path.substr(0, slash);
+    }
+
+    std::wstring JoinPath(const std::wstring& left, const std::wstring& right)
+    {
+        if (left.empty())
+        {
+            return right;
+        }
+
+        if (left.back() == L'\\' || left.back() == L'/')
+        {
+            return left + right;
+        }
+
+        return left + L"\\" + right;
+    }
+
+    bool ResolveOccCityPath(std::wstring* outPath)
+    {
+        if (outPath == nullptr)
+        {
+            return false;
+        }
+
+        WCHAR modulePath[MAX_PATH] = {};
+        if (GetModuleFileNameW(nullptr, modulePath, _countof(modulePath)) == 0)
+        {
+            return false;
+        }
+
+        std::wstring cursor = GetParentPath(modulePath);
+        for (UINT i = 0; i < 10 && !cursor.empty(); ++i)
+        {
+            const std::wstring directCandidate = JoinPath(cursor, L"D3D12Bundles\\src\\occcity.bin");
+            if (FileExists(directCandidate))
+            {
+                *outPath = directCandidate;
+                return true;
+            }
+
+            const std::wstring repoCandidate = JoinPath(cursor, L"Samples\\Desktop\\D3D12Bundles\\src\\occcity.bin");
+            if (FileExists(repoCandidate))
+            {
+                *outPath = repoCandidate;
+                return true;
+            }
+
+            cursor = GetParentPath(cursor);
+        }
+
+        return false;
+    }
 }
 
 D3D12HelloWindow::D3D12HelloWindow(UINT width, UINT height, std::wstring name) :
@@ -166,13 +255,24 @@ D3D12HelloWindow::D3D12HelloWindow(UINT width, UINT height, std::wstring name) :
     m_debugViewMode(DebugViewMode::Lit),
     m_depthVisualizationMin(kDefaultDepthMin),
     m_depthVisualizationMax(kDefaultDepthMax),
-    m_sceneConfigLoaded(false)
+    m_sceneConfigLoaded(false),
+    m_navigationActive(false),
+    m_cameraYawDeg(0.0f),
+    m_cameraPitchDeg(0.0f),
+    m_navigationMoveSpeed(kDefaultMoveSpeed),
+    m_navigationShiftMultiplier(kDefaultShiftMultiplier),
+    m_navigationMouseSensitivity(kDefaultMouseSensitivity),
+    m_lastUpdateTickMs(0),
+    m_sceneSource(SceneSource::StarterBox),
+    m_externalSceneLoaded(false)
 {
 }
 
 void D3D12HelloWindow::OnInit()
 {
     LoadSceneConfig();
+    SyncViewAnglesFromTarget();
+    m_lastUpdateTickMs = GetTickCount64();
     LoadPipeline();
     LoadAssets();
     UpdateWindowCaption();
@@ -222,7 +322,23 @@ void D3D12HelloWindow::OnKeyDown(UINT8 key)
         m_depthVisualizationMax = ClampValue(m_depthVisualizationMax + kDepthStep, m_depthVisualizationMin + kDepthRangeMinSpan, kDepthMaxBound);
         break;
     case 'C':
+    {
         LoadSceneConfig();
+        SyncViewAnglesFromTarget();
+        if (m_fence.Get() != nullptr && m_commandQueue.Get() != nullptr)
+        {
+            WaitForPreviousFrame();
+            BuildGeometry();
+        }
+        break;
+    }
+    case VK_OEM_PLUS:
+    case VK_ADD:
+        m_navigationMoveSpeed = ClampValue(m_navigationMoveSpeed + kSpeedAdjustStep, kMoveSpeedMin, kMoveSpeedMax);
+        break;
+    case VK_OEM_MINUS:
+    case VK_SUBTRACT:
+        m_navigationMoveSpeed = ClampValue(m_navigationMoveSpeed - kSpeedAdjustStep, kMoveSpeedMin, kMoveSpeedMax);
         break;
     default:
         break;
@@ -231,8 +347,13 @@ void D3D12HelloWindow::OnKeyDown(UINT8 key)
     UpdateWindowCaption();
 }
 
+void D3D12HelloWindow::OnKeyUp(UINT8 /*key*/)
+{
+}
+
 void D3D12HelloWindow::LoadSceneConfig()
 {
+    m_sceneSource = SceneSource::StarterBox;
     const std::wstring configPath = GetAssetFullPath(L"shadow_scene.txt");
     std::wifstream input(configPath);
     if (!input.is_open())
@@ -323,6 +444,35 @@ void D3D12HelloWindow::LoadSceneConfig()
         {
             anyKeyLoaded = ParseFloat(value, &m_depthVisualizationMax) || anyKeyLoaded;
         }
+        else if (key == L"nav_move_speed")
+        {
+            anyKeyLoaded = ParseFloat(value, &m_navigationMoveSpeed) || anyKeyLoaded;
+        }
+        else if (key == L"nav_shift_multiplier")
+        {
+            anyKeyLoaded = ParseFloat(value, &m_navigationShiftMultiplier) || anyKeyLoaded;
+        }
+        else if (key == L"nav_mouse_sensitivity")
+        {
+            anyKeyLoaded = ParseFloat(value, &m_navigationMouseSensitivity) || anyKeyLoaded;
+        }
+        else if (key == L"scene_source")
+        {
+            if (_wcsicmp(value.c_str(), L"occcity") == 0 ||
+                _wcsicmp(value.c_str(), L"bundles_occcity") == 0 ||
+                _wcsicmp(value.c_str(), L"bundles") == 0)
+            {
+                m_sceneSource = SceneSource::BundlesOccCity;
+                anyKeyLoaded = true;
+            }
+            else if (_wcsicmp(value.c_str(), L"starter") == 0 ||
+                     _wcsicmp(value.c_str(), L"starter_box") == 0 ||
+                     _wcsicmp(value.c_str(), L"default") == 0)
+            {
+                m_sceneSource = SceneSource::StarterBox;
+                anyKeyLoaded = true;
+            }
+        }
     }
 
     m_shadowBias = ClampValue(m_shadowBias, kShadowBiasMin, kShadowBiasMax);
@@ -330,6 +480,9 @@ void D3D12HelloWindow::LoadSceneConfig()
     m_pcfRadius = ClampValue(m_pcfRadius, kPcfRadiusMin, kPcfRadiusMax);
     m_depthVisualizationMin = ClampValue(m_depthVisualizationMin, kDepthMinBound, kDepthMaxBound - kDepthRangeMinSpan);
     m_depthVisualizationMax = ClampValue(m_depthVisualizationMax, m_depthVisualizationMin + kDepthRangeMinSpan, kDepthMaxBound);
+    m_navigationMoveSpeed = ClampValue(m_navigationMoveSpeed, kMoveSpeedMin, kMoveSpeedMax);
+    m_navigationShiftMultiplier = ClampValue(m_navigationShiftMultiplier, 1.0f, 20.0f);
+    m_navigationMouseSensitivity = ClampValue(m_navigationMouseSensitivity, kMouseSensitivityMin, kMouseSensitivityMax);
     m_sceneConfigLoaded = anyKeyLoaded;
 }
 
@@ -349,18 +502,129 @@ void D3D12HelloWindow::UpdateWindowCaption()
         break;
     }
 
+    const wchar_t* sceneSourceText = (m_sceneSource == SceneSource::BundlesOccCity) ? L"BundlesOccCity" : L"StarterBox";
+    const wchar_t* sceneLoadText = (m_sceneSource == SceneSource::BundlesOccCity)
+        ? (m_externalSceneLoaded ? L"Loaded" : L"Fallback")
+        : L"BuiltIn";
+
     std::wostringstream text;
     text << L"Mode=" << mode
+         << L" | Scene=" << sceneSourceText
+         << L"(" << sceneLoadText << L")"
          << L" | Shadow=" << (m_shadowEnabled ? L"On" : L"Off")
          << L" | Preview=" << (m_previewEnabled ? L"On" : L"Off")
          << L" | Bias=" << std::fixed << std::setprecision(4) << m_shadowBias
          << L" | Strength=" << std::setprecision(2) << m_shadowStrength
          << L" | PCF=" << m_pcfRadius
          << L" | DepthRange=[" << std::setprecision(2) << m_depthVisualizationMin << L", " << m_depthVisualizationMax << L"]"
+         << L" | MoveSpeed=" << std::setprecision(2) << m_navigationMoveSpeed
          << L" | SceneConfig=" << (m_sceneConfigLoaded ? L"Loaded" : L"Default")
-         << L" | Keys: F1/P/V/O/L/I/K/J/M/R/T/F/G/C";
+         << L" | Keys: RMB+WASDQE Move, +/- Speed, F1/P/V/O/L/I/K/J/M/R/T/F/G/C";
 
     SetCustomWindowText(text.str().c_str());
+}
+
+void D3D12HelloWindow::SyncViewAnglesFromTarget()
+{
+    XMVECTOR position = XMVectorSet(m_cameraPosition.x, m_cameraPosition.y, m_cameraPosition.z, 1.0f);
+    XMVECTOR target = XMVectorSet(m_cameraTarget.x, m_cameraTarget.y, m_cameraTarget.z, 1.0f);
+    XMVECTOR dir = XMVector3Normalize(XMVectorSubtract(target, position));
+
+    XMFLOAT3 direction;
+    XMStoreFloat3(&direction, dir);
+
+    if (std::abs(direction.x) < 1e-5f && std::abs(direction.y) < 1e-5f && std::abs(direction.z) < 1e-5f)
+    {
+        direction = XMFLOAT3(0.0f, 0.0f, 1.0f);
+    }
+
+    const float pitchRad = std::asin(ClampValue(direction.y, -1.0f, 1.0f));
+    const float yawRad = std::atan2(direction.x, direction.z);
+    m_cameraPitchDeg = XMConvertToDegrees(pitchRad);
+    m_cameraYawDeg = XMConvertToDegrees(yawRad);
+}
+
+void D3D12HelloWindow::UpdateNavigation(double deltaSeconds)
+{
+    HWND hwnd = Win32Application::GetHwnd();
+    if (hwnd == nullptr || GetActiveWindow() != hwnd)
+    {
+        m_navigationActive = false;
+        return;
+    }
+
+    const bool rmbDown = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
+    if (!rmbDown)
+    {
+        m_navigationActive = false;
+        return;
+    }
+
+    RECT clientRect = {};
+    GetClientRect(hwnd, &clientRect);
+    POINT centerPoint = {};
+    centerPoint.x = (clientRect.left + clientRect.right) / 2;
+    centerPoint.y = (clientRect.top + clientRect.bottom) / 2;
+    ClientToScreen(hwnd, &centerPoint);
+
+    POINT cursorPos = {};
+    GetCursorPos(&cursorPos);
+    const float deltaX = static_cast<float>(cursorPos.x - centerPoint.x);
+    const float deltaY = static_cast<float>(cursorPos.y - centerPoint.y);
+
+    if (!m_navigationActive)
+    {
+        m_navigationActive = true;
+    }
+
+    m_cameraYawDeg += deltaX * m_navigationMouseSensitivity;
+    m_cameraPitchDeg = ClampValue(m_cameraPitchDeg - deltaY * m_navigationMouseSensitivity, -kPitchLimitDeg, kPitchLimitDeg);
+    SetCursorPos(centerPoint.x, centerPoint.y);
+
+    const float yawRad = XMConvertToRadians(m_cameraYawDeg);
+    const float pitchRad = XMConvertToRadians(m_cameraPitchDeg);
+    XMVECTOR forward = XMVectorSet(
+        std::sin(yawRad) * std::cos(pitchRad),
+        std::sin(pitchRad),
+        std::cos(yawRad) * std::cos(pitchRad),
+        0.0f);
+    forward = XMVector3Normalize(forward);
+
+    const XMVECTOR worldUp = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
+    XMVECTOR right = XMVector3Normalize(XMVector3Cross(worldUp, forward));
+    XMVECTOR moveDir = XMVectorZero();
+
+    if (GetAsyncKeyState('W') & 0x8000) { moveDir = XMVectorAdd(moveDir, forward); }
+    if (GetAsyncKeyState('S') & 0x8000) { moveDir = XMVectorSubtract(moveDir, forward); }
+    if (GetAsyncKeyState('D') & 0x8000) { moveDir = XMVectorAdd(moveDir, right); }
+    if (GetAsyncKeyState('A') & 0x8000) { moveDir = XMVectorSubtract(moveDir, right); }
+    if (GetAsyncKeyState('E') & 0x8000) { moveDir = XMVectorAdd(moveDir, worldUp); }
+    if (GetAsyncKeyState('Q') & 0x8000) { moveDir = XMVectorSubtract(moveDir, worldUp); }
+
+    XMFLOAT3 moveDirValue;
+    XMStoreFloat3(&moveDirValue, moveDir);
+    const bool hasMoveInput =
+        std::abs(moveDirValue.x) > 1e-5f ||
+        std::abs(moveDirValue.y) > 1e-5f ||
+        std::abs(moveDirValue.z) > 1e-5f;
+
+    if (hasMoveInput)
+    {
+        moveDir = XMVector3Normalize(moveDir);
+        float speed = m_navigationMoveSpeed;
+        if (GetAsyncKeyState(VK_SHIFT) & 0x8000)
+        {
+            speed *= m_navigationShiftMultiplier;
+        }
+
+        XMVECTOR position = XMVectorSet(m_cameraPosition.x, m_cameraPosition.y, m_cameraPosition.z, 1.0f);
+        position = XMVectorAdd(position, XMVectorScale(moveDir, static_cast<float>(speed * deltaSeconds)));
+        XMStoreFloat3(&m_cameraPosition, position);
+    }
+
+    XMVECTOR position = XMVectorSet(m_cameraPosition.x, m_cameraPosition.y, m_cameraPosition.z, 1.0f);
+    XMVECTOR target = XMVectorAdd(position, forward);
+    XMStoreFloat3(&m_cameraTarget, target);
 }
 
 void D3D12HelloWindow::LoadPipeline()
@@ -678,59 +942,188 @@ void D3D12HelloWindow::LoadAssets()
 
 void D3D12HelloWindow::BuildGeometry()
 {
-    // Cube + ground plane geometry (medium complexity, enough to validate shadows).
-    static const std::array<Vertex, 28> vertices =
-    {{
-        // Cube front
-        {{-0.5f, 0.0f,  0.5f}, {0.0f, 0.0f, 1.0f}},
-        {{ 0.5f, 0.0f,  0.5f}, {0.0f, 0.0f, 1.0f}},
-        {{ 0.5f, 1.0f,  0.5f}, {0.0f, 0.0f, 1.0f}},
-        {{-0.5f, 1.0f,  0.5f}, {0.0f, 0.0f, 1.0f}},
-        // Cube back
-        {{ 0.5f, 0.0f, -0.5f}, {0.0f, 0.0f, -1.0f}},
-        {{-0.5f, 0.0f, -0.5f}, {0.0f, 0.0f, -1.0f}},
-        {{-0.5f, 1.0f, -0.5f}, {0.0f, 0.0f, -1.0f}},
-        {{ 0.5f, 1.0f, -0.5f}, {0.0f, 0.0f, -1.0f}},
-        // Cube left
-        {{-0.5f, 0.0f, -0.5f}, {-1.0f, 0.0f, 0.0f}},
-        {{-0.5f, 0.0f,  0.5f}, {-1.0f, 0.0f, 0.0f}},
-        {{-0.5f, 1.0f,  0.5f}, {-1.0f, 0.0f, 0.0f}},
-        {{-0.5f, 1.0f, -0.5f}, {-1.0f, 0.0f, 0.0f}},
-        // Cube right
-        {{ 0.5f, 0.0f,  0.5f}, {1.0f, 0.0f, 0.0f}},
-        {{ 0.5f, 0.0f, -0.5f}, {1.0f, 0.0f, 0.0f}},
-        {{ 0.5f, 1.0f, -0.5f}, {1.0f, 0.0f, 0.0f}},
-        {{ 0.5f, 1.0f,  0.5f}, {1.0f, 0.0f, 0.0f}},
-        // Cube top
-        {{-0.5f, 1.0f,  0.5f}, {0.0f, 1.0f, 0.0f}},
-        {{ 0.5f, 1.0f,  0.5f}, {0.0f, 1.0f, 0.0f}},
-        {{ 0.5f, 1.0f, -0.5f}, {0.0f, 1.0f, 0.0f}},
-        {{-0.5f, 1.0f, -0.5f}, {0.0f, 1.0f, 0.0f}},
-        // Cube bottom
-        {{-0.5f, 0.0f, -0.5f}, {0.0f, -1.0f, 0.0f}},
-        {{ 0.5f, 0.0f, -0.5f}, {0.0f, -1.0f, 0.0f}},
-        {{ 0.5f, 0.0f,  0.5f}, {0.0f, -1.0f, 0.0f}},
-        {{-0.5f, 0.0f,  0.5f}, {0.0f, -1.0f, 0.0f}},
-        // Ground plane
-        {{-3.0f, -0.001f, -3.0f}, {0.0f, 1.0f, 0.0f}},
-        {{ 3.0f, -0.001f, -3.0f}, {0.0f, 1.0f, 0.0f}},
-        {{ 3.0f, -0.001f,  3.0f}, {0.0f, 1.0f, 0.0f}},
-        {{-3.0f, -0.001f,  3.0f}, {0.0f, 1.0f, 0.0f}},
-    }};
+    std::vector<Vertex> vertices;
+    std::vector<uint32_t> indices;
+    m_externalSceneLoaded = false;
 
-    static const std::array<UINT16, 42> indices =
-    {{
-         0,  1,  2,   0,  2,  3,
-         4,  5,  6,   4,  6,  7,
-         8,  9, 10,   8, 10, 11,
-        12, 13, 14,  12, 14, 15,
-        16, 17, 18,  16, 18, 19,
-        20, 21, 22,  20, 22, 23,
-        24, 25, 26,  24, 26, 27,
-    }};
+    const auto buildStarterGeometry = [&vertices, &indices]()
+    {
+        vertices =
+        {
+            // Cube front
+            {{-0.5f, 0.0f,  0.5f}, {0.0f, 0.0f, 1.0f}},
+            {{ 0.5f, 0.0f,  0.5f}, {0.0f, 0.0f, 1.0f}},
+            {{ 0.5f, 1.0f,  0.5f}, {0.0f, 0.0f, 1.0f}},
+            {{-0.5f, 1.0f,  0.5f}, {0.0f, 0.0f, 1.0f}},
+            // Cube back
+            {{ 0.5f, 0.0f, -0.5f}, {0.0f, 0.0f, -1.0f}},
+            {{-0.5f, 0.0f, -0.5f}, {0.0f, 0.0f, -1.0f}},
+            {{-0.5f, 1.0f, -0.5f}, {0.0f, 0.0f, -1.0f}},
+            {{ 0.5f, 1.0f, -0.5f}, {0.0f, 0.0f, -1.0f}},
+            // Cube left
+            {{-0.5f, 0.0f, -0.5f}, {-1.0f, 0.0f, 0.0f}},
+            {{-0.5f, 0.0f,  0.5f}, {-1.0f, 0.0f, 0.0f}},
+            {{-0.5f, 1.0f,  0.5f}, {-1.0f, 0.0f, 0.0f}},
+            {{-0.5f, 1.0f, -0.5f}, {-1.0f, 0.0f, 0.0f}},
+            // Cube right
+            {{ 0.5f, 0.0f,  0.5f}, {1.0f, 0.0f, 0.0f}},
+            {{ 0.5f, 0.0f, -0.5f}, {1.0f, 0.0f, 0.0f}},
+            {{ 0.5f, 1.0f, -0.5f}, {1.0f, 0.0f, 0.0f}},
+            {{ 0.5f, 1.0f,  0.5f}, {1.0f, 0.0f, 0.0f}},
+            // Cube top
+            {{-0.5f, 1.0f,  0.5f}, {0.0f, 1.0f, 0.0f}},
+            {{ 0.5f, 1.0f,  0.5f}, {0.0f, 1.0f, 0.0f}},
+            {{ 0.5f, 1.0f, -0.5f}, {0.0f, 1.0f, 0.0f}},
+            {{-0.5f, 1.0f, -0.5f}, {0.0f, 1.0f, 0.0f}},
+            // Cube bottom
+            {{-0.5f, 0.0f, -0.5f}, {0.0f, -1.0f, 0.0f}},
+            {{ 0.5f, 0.0f, -0.5f}, {0.0f, -1.0f, 0.0f}},
+            {{ 0.5f, 0.0f,  0.5f}, {0.0f, -1.0f, 0.0f}},
+            {{-0.5f, 0.0f,  0.5f}, {0.0f, -1.0f, 0.0f}},
+            // Ground plane
+            {{-3.0f, -0.001f, -3.0f}, {0.0f, 1.0f, 0.0f}},
+            {{ 3.0f, -0.001f, -3.0f}, {0.0f, 1.0f, 0.0f}},
+            {{ 3.0f, -0.001f,  3.0f}, {0.0f, 1.0f, 0.0f}},
+            {{-3.0f, -0.001f,  3.0f}, {0.0f, 1.0f, 0.0f}},
+        };
+
+        indices =
+        {
+             0,  1,  2,   0,  2,  3,
+             4,  5,  6,   4,  6,  7,
+             8,  9, 10,   8, 10, 11,
+            12, 13, 14,  12, 14, 15,
+            16, 17, 18,  16, 18, 19,
+            20, 21, 22,  20, 22, 23,
+            24, 25, 26,  24, 26, 27,
+        };
+    };
+
+    const auto tryLoadOccCityGeometry = [&]() -> bool
+    {
+        std::wstring occcityPath;
+        if (!ResolveOccCityPath(&occcityPath))
+        {
+            return false;
+        }
+
+        byte* rawData = nullptr;
+        UINT rawSize = 0;
+        if (FAILED(ReadDataFromFile(occcityPath.c_str(), &rawData, &rawSize)) || rawData == nullptr)
+        {
+            return false;
+        }
+
+        std::unique_ptr<byte, decltype(&free)> rawGuard(rawData, &free);
+        if (rawSize < kOccCityIndexDataOffset + kOccCityIndexDataSize)
+        {
+            return false;
+        }
+
+        if ((kOccCityVertexDataSize % kOccCityVertexStride) != 0U ||
+            (kOccCityIndexDataSize % static_cast<UINT>(sizeof(uint32_t))) != 0U)
+        {
+            return false;
+        }
+
+        const UINT vertexCount = kOccCityVertexDataSize / kOccCityVertexStride;
+        const UINT indexCount = kOccCityIndexDataSize / static_cast<UINT>(sizeof(uint32_t));
+        if (vertexCount == 0 || indexCount == 0)
+        {
+            return false;
+        }
+
+        vertices.resize(vertexCount);
+        const byte* vertexBytes = rawData + kOccCityVertexDataOffset;
+        for (UINT i = 0; i < vertexCount; ++i)
+        {
+            const byte* src = vertexBytes + static_cast<size_t>(i) * kOccCityVertexStride;
+            const float* position = reinterpret_cast<const float*>(src + 0);
+            const float* normal = reinterpret_cast<const float*>(src + 12);
+            vertices[i].position = XMFLOAT3(position[0], position[1], position[2]);
+            vertices[i].normal = XMFLOAT3(normal[0], normal[1], normal[2]);
+        }
+
+        indices.resize(indexCount);
+        std::memcpy(indices.data(), rawData + kOccCityIndexDataOffset, static_cast<size_t>(kOccCityIndexDataSize));
+
+        // Normalize imported city scene into starter sample's expected world scale.
+        XMFLOAT3 minPosition(
+            std::numeric_limits<float>::max(),
+            std::numeric_limits<float>::max(),
+            std::numeric_limits<float>::max());
+        XMFLOAT3 maxPosition(
+            -std::numeric_limits<float>::max(),
+            -std::numeric_limits<float>::max(),
+            -std::numeric_limits<float>::max());
+
+        for (const Vertex& vertex : vertices)
+        {
+            minPosition.x = (std::min)(minPosition.x, vertex.position.x);
+            minPosition.y = (std::min)(minPosition.y, vertex.position.y);
+            minPosition.z = (std::min)(minPosition.z, vertex.position.z);
+            maxPosition.x = (std::max)(maxPosition.x, vertex.position.x);
+            maxPosition.y = (std::max)(maxPosition.y, vertex.position.y);
+            maxPosition.z = (std::max)(maxPosition.z, vertex.position.z);
+        }
+
+        const XMFLOAT3 center(
+            (minPosition.x + maxPosition.x) * 0.5f,
+            (minPosition.y + maxPosition.y) * 0.5f,
+            (minPosition.z + maxPosition.z) * 0.5f);
+        const float extentX = maxPosition.x - minPosition.x;
+        const float extentY = maxPosition.y - minPosition.y;
+        const float extentZ = maxPosition.z - minPosition.z;
+        const float maxExtent = (std::max)(extentX, (std::max)(extentY, extentZ));
+        if (maxExtent < 1e-5f)
+        {
+            return false;
+        }
+
+        const float targetExtent = 10.0f;
+        const float scale = targetExtent / maxExtent;
+        float normalizedMinY = std::numeric_limits<float>::max();
+        for (Vertex& vertex : vertices)
+        {
+            vertex.position.x = (vertex.position.x - center.x) * scale;
+            vertex.position.y = (vertex.position.y - center.y) * scale;
+            vertex.position.z = (vertex.position.z - center.z) * scale;
+            normalizedMinY = (std::min)(normalizedMinY, vertex.position.y);
+        }
+
+        for (Vertex& vertex : vertices)
+        {
+            vertex.position.y -= normalizedMinY;
+        }
+
+        m_cameraPosition = XMFLOAT3(8.0f, 5.5f, -10.0f);
+        m_cameraTarget = XMFLOAT3(0.0f, 2.0f, 0.0f);
+        SyncViewAnglesFromTarget();
+        m_externalSceneLoaded = true;
+        return true;
+    };
+
+    if (m_sceneSource == SceneSource::BundlesOccCity)
+    {
+        if (!tryLoadOccCityGeometry())
+        {
+            OutputDebugStringW(L"[ShadowmapStarter] occcity scene load failed, fallback to starter box.\n");
+            buildStarterGeometry();
+        }
+    }
+    else
+    {
+        buildStarterGeometry();
+    }
+
+    if (vertices.empty() || indices.empty())
+    {
+        buildStarterGeometry();
+        m_externalSceneLoaded = false;
+    }
 
     const UINT vertexBufferSize = static_cast<UINT>(vertices.size() * sizeof(Vertex));
-    const UINT indexBufferSize = static_cast<UINT>(indices.size() * sizeof(UINT16));
+    const UINT indexBufferSize = static_cast<UINT>(indices.size() * sizeof(uint32_t));
     m_indexCount = static_cast<UINT>(indices.size());
 
     ThrowIfFailed(m_device->CreateCommittedResource(
@@ -770,7 +1163,7 @@ void D3D12HelloWindow::BuildGeometry()
     m_vertexBufferView.SizeInBytes = vertexBufferSize;
 
     m_indexBufferView.BufferLocation = m_indexBuffer->GetGPUVirtualAddress();
-    m_indexBufferView.Format = DXGI_FORMAT_R16_UINT;
+    m_indexBufferView.Format = DXGI_FORMAT_R32_UINT;
     m_indexBufferView.SizeInBytes = indexBufferSize;
 }
 
@@ -786,14 +1179,18 @@ void D3D12HelloWindow::UpdateConstants()
     const float t = static_cast<float>(GetTickCount64() & 0xFFFF) * 0.001f;
     const XMVECTOR baseLightDir = XMVectorSet(m_lightDirectionBase.x, m_lightDirectionBase.y, m_lightDirectionBase.z, 0.0f);
     const XMVECTOR orbitOffset = XMVectorSet(kLightOrbitAmplitude * std::cos(t), 0.0f, kLightOrbitAmplitude * std::sin(t), 0.0f);
-    const XMVECTOR lightDir = XMVector3Normalize(baseLightDir + orbitOffset);
-    const XMVECTOR lightPos = XMVectorScale(lightDir, -6.0f);
+    const XMVECTOR lightDir = XMVector3Normalize(XMVectorAdd(baseLightDir, orbitOffset));
+    const float lightDistance = m_externalSceneLoaded ? 14.0f : 6.0f;
+    const float lightOrthoSize = m_externalSceneLoaded ? 16.0f : 10.0f;
+    const float lightFarPlane = m_externalSceneLoaded ? 40.0f : 20.0f;
+    const XMVECTOR lightPos = XMVectorScale(lightDir, -lightDistance);
     const XMMATRIX lightView = XMMatrixLookAtLH(lightPos, sceneTarget, up);
-    const XMMATRIX lightProj = XMMatrixOrthographicLH(10.0f, 10.0f, 0.5f, 20.0f);
+    const XMMATRIX lightProj = XMMatrixOrthographicLH(lightOrthoSize, lightOrthoSize, 0.5f, lightFarPlane);
     const XMMATRIX lightViewProj = XMMatrixMultiply(lightView, lightProj);
 
-    XMStoreFloat4x4(&m_mappedSceneConstants->viewProj, viewProj);
-    XMStoreFloat4x4(&m_mappedSceneConstants->lightViewProj, lightViewProj);
+    // HLSL constant-buffer matrices are column-major by default, so transpose CPU matrices before upload.
+    XMStoreFloat4x4(&m_mappedSceneConstants->viewProj, XMMatrixTranspose(viewProj));
+    XMStoreFloat4x4(&m_mappedSceneConstants->lightViewProj, XMMatrixTranspose(lightViewProj));
     XMStoreFloat4(
         &m_mappedSceneConstants->lightDirAndBias,
         XMVectorSet(XMVectorGetX(lightDir), XMVectorGetY(lightDir), XMVectorGetZ(lightDir), m_shadowBias));
@@ -815,6 +1212,15 @@ void D3D12HelloWindow::UpdateConstants()
 
 void D3D12HelloWindow::OnUpdate()
 {
+    const uint64_t nowMs = GetTickCount64();
+    double deltaSeconds = 0.0;
+    if (m_lastUpdateTickMs != 0)
+    {
+        deltaSeconds = static_cast<double>(nowMs - m_lastUpdateTickMs) / 1000.0;
+    }
+    m_lastUpdateTickMs = nowMs;
+
+    UpdateNavigation(deltaSeconds);
     UpdateConstants();
     UpdateWindowCaption();
 }
