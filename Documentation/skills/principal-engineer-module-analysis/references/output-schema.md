@@ -1,4 +1,4 @@
-# Output Schema
+﻿# Output Schema
 
 Use this exact section order.
 
@@ -79,10 +79,16 @@ A report is acceptable only when all are true:
 - Unknowns are explicit; no fabricated internals.
 - Terminology is consistent across text and diagrams.
 
-## Default Output Path
+## Output Path Priority
 
-If `output_path` is not provided, write to:
+If `output_path` is provided, use it.
 
-`E:/XiaoxiamiEngine/Docs/skills/principal-engineer-module-analysis/reports/<module_slug>-module-analysis.md`
+Else if `TaskId` is provided (queue-driven mode), write to:
+
+`E:/XiaoxiamiEngine/Documentation/research/module-analysis/<TaskId>-<module_slug>-module-analysis.md`
+
+Else write to:
+
+`E:/XiaoxiamiEngine/Documentation/research/module-analysis/<module_slug>-module-analysis.md`
 
 `module_slug` uses lowercase and replaces non `[a-z0-9]` chars with `-`.
